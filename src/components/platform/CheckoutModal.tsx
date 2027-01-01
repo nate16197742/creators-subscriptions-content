@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, CheckCircle2, Minus, BadgeCheck } from 'lucide-react';
+import { ArrowLeft, Check, Minus, BadgeCheck } from 'lucide-react';
 import { usePlatform } from '@/context/PlatformContext';
 import { getCreator, getTiersForCreator } from '@/data/platform';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import Modal from './Modal';
 import PaymentForm from './PaymentForm';
 
 export default function CheckoutModal() {
   const p = usePlatform();
   const creatorId = p.checkoutCreatorId;
-  const [step, setStep] = useState<'compare' | 'pay' | 'done'>('compare');
+  const [step, setStep] = useState<'compare' | 'pay'>('compare');
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function CheckoutModal() {
           <img src={creator.avatar} alt="" className="h-16 w-16 rounded-2xl border-4 border-[#161618] object-cover" />
           <div className="pb-1">
             <div className="flex items-center gap-1 font-bold text-white">{creator.displayName}{creator.verified && <BadgeCheck className="h-4 w-4 text-violet-400" />}</div>
-            <div className="text-xs text-white/45">{step === 'compare' ? 'Compare membership tiers' : step === 'pay' ? 'Complete your subscription' : 'Welcome aboard'}</div>
+            <div className="text-xs text-white/45">{step === 'compare' ? 'Compare membership tiers' : 'Complete your subscription'}</div>
           </div>
         </div>
 
@@ -113,28 +113,11 @@ export default function CheckoutModal() {
             </div>
             <PaymentForm
               buttonLabel={`Pay ${formatMoney(tier.price)} & subscribe`}
-              source="checkout"
-              tags={['subscriber', `creator-${creator.username}`, `tier-${tier.name.toLowerCase().replace(/\s/g, '-')}`]}
-              onPay={async () => { await p.subscribe(tier.id); setStep('done'); }}
+              onPay={() => p.subscribe(tier.id)}
             />
           </div>
         )}
 
-        {step === 'done' && tier && (
-          <div className="mt-8 text-center">
-            <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-400" />
-            <h3 className="mt-4 text-xl font-bold text-white">You're subscribed!</h3>
-            <p className="mt-2 text-sm text-white/55">
-              {tier.name} access to {creator.displayName} is active. Next renewal on {formatDate(new Date(Date.now() + tier.billingDays * 86400000).toISOString())}.
-            </p>
-            <button
-              onClick={() => { p.closeCheckout(); p.navigate({ name: 'creator', id: creator.id }); }}
-              className="mt-6 h-11 w-full rounded-xl bg-violet-600 font-semibold text-white hover:bg-violet-500"
-            >
-              View exclusive posts
-            </button>
-          </div>
-        )}
       </div>
     </Modal>
   );
